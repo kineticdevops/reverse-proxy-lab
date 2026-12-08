@@ -1,0 +1,100 @@
+# Reverse Proxy Engineering lab
+# Four networks model the zones used in the article diagrams.
+#   corp     internal office network; leaves only through Squid
+#   internet untrusted side: clients, simulated public sites, the edge proxy
+#   dmz      edge proxy <-> HAProxy only
+#   private  HAProxy <-> origins only; nothing else can reach the origins
+name: rplab
+
+networks:
+  corp:
+    internal: true
+  internet: {}
+  dmz:
+    internal: true
+  private:
+    internal: true
+
+services:
+  certs:
+    image: alpine:3.22
+    command: ["/bin/sh", "/scripts/make-certs.sh"]
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./certs:/certs
+
+  # ---------- Part 1: forward proxy ----------
+  corp-client:
+    image: curlimages/curl:latest
+    entrypoint: ["sleep", "infinity"]
+    networks: [corp]
+    volumes: ["./certs:/certs:ro"]
+    depends_on:
+      certs: {condition: service_completed_successfully}
+
+  squid:
+    image: ubuntu/squid:latest
+    networks: [corp, internet]
+    volumes: ["./config/squid/squid.conf:/etc/squid/squid.conf:ro"]
+
+  sites:
+    # Simulated public destinations: one approved, one not.
+    image: nginx:1.29-alpine
+    networks:
+      internet:
+        aliases: [allowed.example.test, blocked.example.test]
+    volumes:
+      - ./config/sites/sites.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/certs:ro
+    depends_on:
+      certs: {condition: service_completed_successfully}
+
+  # ---------- Parts 2 and 3: publishing path ----------
+  client:
+    image: curlimages/curl:latest
+    entrypoint: ["sleep", "infinity"]
+    networks: [internet]
+    volumes: ["./certs:/certs:ro"]
+    depends_on:
+      certs: {condition: service_completed_successfully}
+
+  edge:
+    # nginx + ModSecurity v3 + OWASP CRS 4 (runs unprivileged; listens on 8443)
+    image: owasp/modsecurity-crs:4-nginx-alpine
+    networks:
+      internet:
+        aliases: [www.example.test, badverify.example.test]
+      dmz: {}
+    ports: ["8443:8443"]
+    environment:
+      BACKEND: https://haproxy:8443
+      MODSEC_RULE_ENGINE: "On"
+      BLOCKING_PARANOIA: "1"
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+    volumes:
+      - ./config/edge/edge.conf.template:/etc/nginx/templates/conf.d/default.conf.template:ro
+      - ./config/modsecurity/exclusions-before-crs.conf:/etc/modsecurity.d/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
+      - ./certs:/certs:ro
+    depends_on:
+      certs: {condition: service_completed_successfully}
+      haproxy: {condition: service_started}
+
+  haproxy:
+    image: haproxy:3.2-alpine
+    networks: [dmz, private]
+    volumes:
+      - ./config/haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+      - ./certs:/certs:ro
+    depends_on:
+      certs: {condition: service_completed_successfully}
+
+  origin1:
+    image: traefik/whoami:latest
+    command: ["--name", "origin1"]
+    networks: [private]
+
+  origin2:
+    image: traefik/whoami:latest
+    command: ["--name", "origin2"]
+    networks: [private]

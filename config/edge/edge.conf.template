@@ -1,0 +1,78 @@
+# Edge proxy (Parts 2 and 3). Rendered by the image's template step;
+# this file replaces the image's default server configuration.
+
+limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
+
+log_format edge_json escape=json
+  '{"time":"$time_iso8601","request_id":"$request_id",'
+  '"client":"$remote_addr","host":"$host","method":"$request_method",'
+  '"uri":"$uri","status":$status,"upstream":"$upstream_addr",'
+  '"upstream_status":"$upstream_status","request_time":$request_time}';
+
+upstream lb_backend {
+    server haproxy:8443;
+}
+
+# Catch-all: refuse TLS for any name we do not publish.
+server {
+    listen 8443 ssl default_server;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 8443 ssl;
+    server_name www.example.test;
+
+    ssl_certificate     /certs/edge.crt;
+    ssl_certificate_key /certs/edge.key;
+    access_log /dev/stdout edge_json;
+
+    # WAF: ModSecurity v3 with OWASP CRS 4 (settings from the container env).
+    modsecurity on;
+    modsecurity_rules_file /etc/modsecurity.d/setup.conf;
+
+    add_header X-Request-ID $request_id always;
+
+    # Forwarded headers: overwrite at the edge, never append.
+    proxy_set_header Host              $host;
+    proxy_set_header X-Forwarded-For   $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Request-ID      $request_id;
+
+    # Re-encrypt to the load balancer and verify it.
+    proxy_ssl_verify              on;
+    proxy_ssl_trusted_certificate /certs/lab-ca.crt;
+    proxy_ssl_verify_depth        2;
+    proxy_ssl_server_name         on;
+    proxy_ssl_name                lb.internal.example.test;
+
+    location / {
+        proxy_pass https://lb_backend;
+    }
+
+    location = /login {
+        limit_req zone=login burst=5 nodelay;
+        limit_req_status 429;
+        proxy_pass https://lb_backend;
+    }
+}
+
+# Same path, but the edge is told to trust an unrelated CA for the
+# backend leg. Verification must fail (502): encrypted is not enough.
+server {
+    listen 8443 ssl;
+    server_name badverify.example.test;
+
+    ssl_certificate     /certs/edge.crt;
+    ssl_certificate_key /certs/edge.key;
+    access_log /dev/stdout edge_json;
+
+    proxy_ssl_verify              on;
+    proxy_ssl_trusted_certificate /certs/wrong-ca.crt;
+    proxy_ssl_server_name         on;
+    proxy_ssl_name                lb.internal.example.test;
+
+    location / {
+        proxy_pass https://lb_backend;
+    }
+}
