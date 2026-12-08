@@ -26,6 +26,8 @@ jobs:
           docker compose ps -a
           docker compose logs --no-color --tail=80
           docker compose exec -T edge nginx -T 2>&1 | head -200 || true
+          docker compose exec -T edge sh -c 'cat /etc/nginx/modsecurity.d/setup.conf; ls -l /etc/modsecurity.d/owasp-crs/rules/ | head -40' || true
+          docker compose exec -T squid sh -c 'tail -n 40 /var/log/squid/cache.log /var/log/squid/access.log' || true
       - name: Stop the lab
         if: always()
         run: docker compose down -v

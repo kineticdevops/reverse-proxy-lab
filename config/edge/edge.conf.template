@@ -28,8 +28,7 @@ server {
     access_log /dev/stdout edge_json;
 
     # WAF: ModSecurity v3 with OWASP CRS 4 (settings from the container env).
-    modsecurity on;
-    modsecurity_rules_file /etc/modsecurity.d/setup.conf;
+    modsecurity on;   # rules (ModSecurity + CRS + our exclusions) are loaded globally by the image
 
     add_header X-Request-ID $request_id always;
 
