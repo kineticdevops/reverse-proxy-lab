@@ -60,7 +60,7 @@ services:
 
   edge:
     # nginx + ModSecurity v3 + OWASP CRS 4 (runs unprivileged; listens on 8443)
-    image: owasp/modsecurity-crs:4-nginx-alpine
+    image: owasp/modsecurity-crs:nginx-alpine
     networks:
       internet:
         aliases: [www.example.test, badverify.example.test]
