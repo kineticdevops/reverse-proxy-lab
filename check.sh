@@ -33,8 +33,8 @@ echo; echo "${DIM}Part 1: forward proxy${OFF}"
 code=$(corp -o /dev/null -w '%{http_code}' -x http://squid:3128 https://allowed.example.test/)
 check P1 "Approved destination is reachable through Squid" 200 "$code"
 
-corp -o /dev/null -x http://squid:3128 https://blocked.example.test/ 2>/dev/null; rc=$?
-check P1 "Unapproved destination is refused at CONNECT (curl exit 56)" 56 "$rc"
+code=$(corp -o /dev/null -w '%{http_connect}' -x http://squid:3128 https://blocked.example.test/ 2>/dev/null)
+check P1 "Unapproved destination is refused at CONNECT (proxy answers 403)" 403 "$code"
 
 corp -o /dev/null https://allowed.example.test/ 2>/dev/null; rc=$?
 [ "$rc" -ne 0 ] && got=blocked || got=reachable

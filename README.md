@@ -42,7 +42,7 @@ docker compose up -d && ./check.sh
 | Part | Check | Expected |
 |---|---|---|
 | 1 | Approved destination through Squid | 200 |
-| 1 | Unapproved destination | Refused at `CONNECT` |
+| 1 | Unapproved destination | Refused at `CONNECT` (Squid answers 403) |
 | 1 | Corp client without the proxy | No route |
 | 2 | `www.example.test` through edge and HAProxy | Answered by an origin |
 | 2 | Unknown hostname | TLS handshake refused |
@@ -68,6 +68,7 @@ Each change below makes at least one check fail. Make it, `docker compose up -d 
 - In `config/edge/edge.conf.template`, change `X-Forwarded-For $remote_addr` to `$proxy_add_x_forwarded_for`. The spoofed address now reaches the origin.
 - Remove the `ssl_reject_handshake` server block. Unknown names now land on the first published site.
 - Set `proxy_ssl_verify off` in the `badverify` server. The 502 disappears: the leg is still encrypted, but the proxy no longer knows who it is talking to.
+- Remove `proxy_ssl_session_reuse off` from the `badverify` server and rerun. The check usually passes the bad host with a 200: nginx caches TLS sessions per upstream peer, so a session the `www` server already verified gets resumed and the wrong CA is never consulted. Server blocks that share an upstream share its session cache, so give a backend its own upstream when it needs its own trust policy.
 - Attach `origin1` to the `internet` network in `compose.yaml`. The origin is now reachable around the proxy.
 
 **Part 3**

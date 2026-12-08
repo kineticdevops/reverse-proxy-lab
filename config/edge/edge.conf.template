@@ -44,6 +44,10 @@ server {
     proxy_ssl_verify_depth        2;
     proxy_ssl_server_name         on;
     proxy_ssl_name                lb.internal.example.test;
+    # Both server blocks share the lb_backend upstream, and nginx caches TLS
+    # sessions per upstream peer. Without this, a session the www server already
+    # verified would be resumed here and the wrong CA would never be consulted.
+    proxy_ssl_session_reuse       off;
 
     location / {
         proxy_pass https://lb_backend;
@@ -70,6 +74,10 @@ server {
     proxy_ssl_trusted_certificate /certs/wrong-ca.crt;
     proxy_ssl_server_name         on;
     proxy_ssl_name                lb.internal.example.test;
+    # Both server blocks share the lb_backend upstream, and nginx caches TLS
+    # sessions per upstream peer. Without this, a session the www server already
+    # verified would be resumed here and the wrong CA would never be consulted.
+    proxy_ssl_session_reuse       off;
 
     location / {
         proxy_pass https://lb_backend;
