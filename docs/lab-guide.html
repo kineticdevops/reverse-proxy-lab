@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reverse Proxy Lab — Lab Guide | Kinetic DevOps</title>
+<meta name="author" content="Kinetic DevOps">
+<style>
+@page { size: Letter; margin: 0.8in 0.85in 0.85in;
+  @bottom-left { content: "Reverse Proxy Lab · Lab Guide"; font: 8pt Inter, sans-serif; color: #6b7785; }
+  @bottom-right { content: counter(page); font: 8pt Inter, sans-serif; color: #6b7785; } }
+@page :first { margin: 0; @bottom-left { content: none } @bottom-right { content: none } }
+:root { --ink:#17202b; --muted:#5b6876; --line:#d9e0e7; --accent:#0f6f8f; --accent-soft:#e8f3f7; --warn:#8a4b08; --warn-soft:#fdf3e6; --code:#f4f6f8; }
+* { box-sizing: border-box; }
+html { font-family: Inter, "DejaVu Sans", sans-serif; font-size: 10.5pt; line-height: 1.5; color: var(--ink); }
+body { margin: 0; }
+h1, h2, h3 { line-height: 1.2; color: #0d1a26; }
+h2 { font-size: 17pt; margin: 0 0 .5em; padding-top: .2em; break-after: avoid; }
+h3 { font-size: 12pt; margin: 1.4em 0 .4em; break-after: avoid; }
+h4 { font-size: 10.5pt; margin: 1.1em 0 .3em; break-after: avoid; }
+p { margin: 0 0 .65em; }
+a { color: var(--accent); text-decoration: none; }
+code, pre { font-family: "DejaVu Sans Mono", monospace; }
+code { font-size: 8.8pt; background: var(--code); padding: .05em .3em; border-radius: 3px; }
+pre { font-size: 8.2pt; line-height: 1.42; background: var(--code); border: 1px solid var(--line); border-radius: 5px; padding: .6em .8em; margin: .4em 0 .8em; white-space: pre-wrap; word-break: break-all; break-inside: avoid; }
+pre code { background: none; padding: 0; font-size: inherit; }
+pre.out { background: #fff; border-left: 3px solid var(--accent); color: #2b3846; }
+.label { font: 600 7.5pt Inter, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: .7em 0 -.2em; break-after: avoid; }
+.label + pre { margin-top: .35em; }
+table.keep { break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: .5em 0 1em; font-size: 9.2pt; break-inside: auto; }
+th, td { text-align: left; vertical-align: top; padding: .38em .5em; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; background: #f1f4f7; }
+tr { break-inside: avoid; }
+ul, ol { margin: 0 0 .7em; padding-left: 1.3em; }
+li { margin-bottom: .25em; }
+.chapter { break-before: page; }
+.note, .warn, .why { border-radius: 5px; padding: .6em .85em; margin: .7em 0 1em; break-inside: avoid; }
+.note { background: var(--accent-soft); border-left: 3px solid var(--accent); }
+.warn { background: var(--warn-soft); border-left: 3px solid var(--warn); }
+.why { background: #f6f7f9; border-left: 3px solid #8796a5; }
+.note > :last-child, .warn > :last-child, .why > :last-child { margin-bottom: 0; }
+.why strong:first-child, .note strong:first-child, .warn strong:first-child { display: block; margin-bottom: .15em; }
+.step { display: grid; grid-template-columns: 1.8em 1fr; gap: .2em .5em; margin: 1.1em 0 .3em; break-after: avoid; }
+.step .n { font-weight: 700; color: var(--accent); }
+.step .t { font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: 9pt; }
+.break { margin: 1em 0 1.2em; padding: .2em 0 .3em; border-top: 1px solid var(--line); }
+.break h4 { margin-top: .6em; }
+.break .result { font-size: 9.6pt; }
+.kv { display: grid; grid-template-columns: 13.5em 1fr; gap: .15em .8em; font-size: 9.6pt; }
+.kv div:nth-child(odd) { color: var(--muted); }
+/* cover */
+.cover { height: 11in; display: flex; flex-direction: column; break-after: page; }
+.cover .band { background: #0e1823; color: #e8eef4; padding: 1.25in .95in .7in; flex: 0 0 auto; }
+.cover .eyebrow { font: 600 8.5pt Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #7fc7de; }
+.cover h1 { color: #fff; font-size: 34pt; margin: .35em 0 .25em; letter-spacing: -.01em; }
+.cover .sub { font-size: 13pt; color: #b9c7d4; max-width: 5.6in; }
+.cover .body { padding: .6in .95in; flex: 1; display: flex; flex-direction: column; }
+.cover .meta { margin-top: auto; font-size: 9pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: .8em; }
+.toc { list-style: none; padding: 0; margin: .4em 0 0; columns: 2; column-gap: .5in; font-size: 10pt; }
+.toc li { margin-bottom: .35em; }
+.toc span { color: var(--accent); font-weight: 600; display: inline-block; width: 1.6em; }
+svg text { font-family: Inter, sans-serif; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="band">
+    <div class="eyebrow">Kinetic DevOps · Lab guide</div>
+    <h1>Reverse Proxy Lab</h1>
+    <p class="sub">A hands-on companion to the three-part <em>Reverse Proxy Engineering</em> series: forward proxying, secure publishing, WAF inspection, rate limiting, and health-checked load balancing, on your own machine.</p>
+  </div>
+  <div class="body">
+    <p><strong>What you will do.</strong> Start a nine-container lab with one command, confirm that 14 claims from the articles hold, then run each behaviour by hand and break it on purpose to see why the configuration is written the way it is.</p>
+    <p><strong>Time.</strong> About 15 minutes to run the lab and its checks; 60 to 90 minutes to work through every exercise.</p>
+    <p><strong>You need.</strong> Docker with Compose v2 (Docker Desktop or OrbStack on macOS, including Apple silicon, or Docker Engine on Linux), Git, and a terminal. No accounts, cloud access, or licences.</p>
+    <h3 style="margin-top:1.2em">Contents</h3>
+    <ol class="toc">
+      <li><span>1</span>Before you start</li>
+      <li><span>2</span>The lab network</li>
+      <li><span>3</span>Start the lab and run the checks</li>
+      <li><span>4</span>Part 1: the forward proxy</li>
+      <li><span>5</span>Part 2: publishing an application</li>
+      <li><span>6</span>Part 3: WAF, limits, and failover</li>
+      <li><span>7</span>Break it on purpose</li>
+      <li><span>8</span>Troubleshooting</li>
+      <li><span>9</span>Tear down and reset</li>
+      <li><span>A</span>Reference</li>
+    </ol>
+    <div class="meta">
+      Edition 1 · December 2026. Every command and output in this guide was captured from the lab on December 8, 2026 (GitHub Actions, Ubuntu x86-64). Addresses, container IDs, and request IDs on your machine will differ.<br>
+      Lab: github.com/kineticdevops/reverse-proxy-lab · Articles: kineticdevops.com/projects/reverse-proxy-lab/<br>
+      The lab is published under the MIT licence. Certificates it creates are for the lab only.
+    </div>
+  </div>
+</section>
+
+<!-- 1 -->
+<section>
+<h2>1. Before you start</h2>
+<h3>Check your tools</h3>
+<p>Run these in a terminal. Each should print a version rather than an error.</p>
+<pre><code>git --version
+docker --version
+docker compose version</code></pre>
+<p><code>docker compose version</code> must report Compose v2 (the <code>docker compose</code> subcommand, not the older <code>docker-compose</code> script). Docker Desktop and OrbStack both include it.</p>
+<div class="warn"><strong>Docker has to be running.</strong> If any <code>docker</code> command prints <code>Cannot connect to the Docker daemon … Is the docker daemon running?</code>, the tools are installed but the engine is not started. On macOS, start it and wait until it answers:
+<pre><code>open -a Docker && until docker info >/dev/null 2>&1; do sleep 2; done</code></pre>
+Use <code>open -a OrbStack</code> instead if that is what you run.</div>
+<h3>What the lab needs from your machine</h3>
+<ul>
+  <li><strong>Disk:</strong> under 200 MB of container images, downloaded on first start.</li>
+  <li><strong>Port 8443</strong> on your machine must be free. The edge proxy is published there so you can also reach it from a browser (see Appendix A).</li>
+</ul>
+<h3>How commands are written in this guide</h3>
+<p>Every command runs in a terminal, from inside the <code>reverse-proxy-lab</code> folder, on your own machine. Commands that test traffic run <code>curl</code> <em>inside</em> one of the lab's client containers, so the traffic starts on the right network. Typed in full they are long, so define two helpers once per terminal session:</p>
+<div class="label">Define once per terminal</div>
+<pre><code>corp() { docker compose exec -T corp-client curl -sS --cacert /certs/lab-ca.crt "$@"; }
+edge() { docker compose exec -T client curl -sS --cacert /certs/lab-ca.crt --connect-to ::edge:8443 "$@"; }</code></pre>
+<ul>
+  <li><code>corp</code> sends a request from the <strong>office</strong> client on the internal corp network.</li>
+  <li><code>edge</code> sends a request from the <strong>internet</strong> client, connected to the edge proxy on port 8443, whatever hostname is in the URL. That is how a single lab address can stand in for public DNS.</li>
+  <li>Both trust the lab's own certificate authority (<code>/certs/lab-ca.crt</code>), so TLS is verified exactly as a real client would verify it. They work in zsh (the macOS default) and bash; define them again in each new terminal.</li>
+</ul>
+</section>
+
+<!-- 2 -->
+<section class="chapter">
+<h2>2. The lab network</h2>
+<p>The lab builds the zones used in the article diagrams as four Docker networks. Three of them are <em>internal</em>: Docker gives them no route out and no route in. Containers can only reach a zone they are attached to.</p>
+
+<svg viewBox="0 0 700 330" width="100%" role="img" aria-label="Lab topology: corp, internet, dmz and private networks with traffic flowing from clients through Squid or the edge, HAProxy and the origins">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f6f8f"/></marker></defs>
+  <!-- zones -->
+  <rect x="8" y="40" width="120" height="250" rx="8" fill="#f4f6f8" stroke="#9aa8b6" stroke-dasharray="5 4"/>
+  <rect x="140" y="40" width="250" height="250" rx="8" fill="#fdf3e6" stroke="#c99a5b"/>
+  <rect x="402" y="40" width="120" height="250" rx="8" fill="#f4f6f8" stroke="#9aa8b6" stroke-dasharray="5 4"/>
+  <rect x="534" y="40" width="158" height="250" rx="8" fill="#e8f3f7" stroke="#6aa7bd" stroke-dasharray="5 4"/>
+  <text x="68" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#17202b">corp</text>
+  <text x="265" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#8a4b08">internet (untrusted)</text>
+  <text x="462" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#17202b">dmz</text>
+  <text x="613" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="#0f6f8f">private</text>
+  <text x="68" y="282" text-anchor="middle" font-size="9" fill="#5b6876">internal</text>
+  <text x="462" y="282" text-anchor="middle" font-size="9" fill="#5b6876">internal</text>
+  <text x="613" y="282" text-anchor="middle" font-size="9" fill="#5b6876">internal</text>
+  <!-- nodes -->
+  <g font-size="10.5" text-anchor="middle">
+    <rect x="22" y="70" width="92" height="38" rx="5" fill="#fff" stroke="#17202b"/><text x="68" y="93">corp-client</text>
+    <rect x="160" y="70" width="80" height="38" rx="5" fill="#fff" stroke="#17202b"/><text x="200" y="88">squid</text><text x="200" y="101" font-size="8.5" fill="#5b6876">forward proxy</text>
+    <rect x="282" y="70" width="94" height="38" rx="5" fill="#fff" stroke="#17202b"/><text x="329" y="88">sites</text><text x="329" y="101" font-size="8.5" fill="#5b6876">allowed / blocked</text>
+    <rect x="160" y="190" width="80" height="38" rx="5" fill="#fff" stroke="#17202b"/><text x="200" y="213">client</text>
+    <rect x="282" y="182" width="94" height="54" rx="5" fill="#fff" stroke="#17202b"/><text x="329" y="202">edge</text><text x="329" y="215" font-size="8.5" fill="#5b6876">nginx + ModSecurity</text><text x="329" y="227" font-size="8.5" fill="#5b6876">:8443</text>
+    <rect x="418" y="182" width="88" height="54" rx="5" fill="#fff" stroke="#17202b"/><text x="462" y="205">haproxy</text><text x="462" y="218" font-size="8.5" fill="#5b6876">health checks</text>
+    <rect x="566" y="160" width="94" height="38" rx="5" fill="#fff" stroke="#17202b"/><text x="613" y="183">origin1</text>
+    <rect x="566" y="218" width="94" height="38" rx="5" fill="#fff" stroke="#17202b"/><text x="613" y="241">origin2</text>
+  </g>
+  <!-- flows -->
+  <g stroke="#0f6f8f" stroke-width="1.8" fill="none" marker-end="url(#a)">
+    <path d="M114 89 H158"/><path d="M240 89 H280"/>
+    <path d="M240 209 H280"/><path d="M376 209 H416"/>
+    <path d="M506 200 L564 180"/><path d="M506 218 L564 236"/>
+  </g>
+  <g font-size="8.5" fill="#0f6f8f" text-anchor="middle">
+    <rect x="113" y="73" width="46" height="11" fill="#fff"/><text x="136" y="81.5">CONNECT</text><text x="260" y="82">TLS</text>
+    <text x="260" y="202">HTTPS</text><text x="396" y="202">TLS</text>
+  </g>
+  <text x="350" y="318" text-anchor="middle" font-size="9.5" fill="#5b6876">Arrows show who opens each connection. Squid, edge, and HAProxy each sit on two networks; the internet client shares none with the origins.</text>
+</svg>
+
+<table>
+  <thead><tr><th>Container</th><th>Networks</th><th>Role</th><th>Article</th></tr></thead>
+  <tbody>
+    <tr><td><code>corp-client</code></td><td>corp</td><td>An office workstation. Its only way out is Squid.</td><td>Part 1</td></tr>
+    <tr><td><code>squid</code></td><td>corp, internet</td><td>Forward proxy with an outbound allow-list.</td><td>Part 1</td></tr>
+    <tr><td><code>sites</code></td><td>internet</td><td>Two "public" HTTPS sites: <code>allowed.example.test</code> and <code>blocked.example.test</code>.</td><td>Part 1</td></tr>
+    <tr><td><code>client</code></td><td>internet</td><td>An internet user or attacker.</td><td>Parts 2–3</td></tr>
+    <tr><td><code>edge</code></td><td>internet, dmz</td><td>Reverse proxy: TLS, hostname routing, header policy, ModSecurity with the OWASP Core Rule Set, rate limiting.</td><td>Parts 2–3</td></tr>
+    <tr><td><code>haproxy</code></td><td>dmz, private</td><td>Load balancer with active health checks.</td><td>Parts 1, 3</td></tr>
+    <tr><td><code>origin1</code>, <code>origin2</code></td><td>private</td><td>The application. Each echoes back the request it received, including headers.</td><td>All</td></tr>
+    <tr><td><code>certs</code></td><td>none</td><td>Runs once at start-up to create a throwaway lab CA and certificates, then exits.</td><td>—</td></tr>
+  </tbody>
+</table>
+
+<h3>The two TLS legs</h3>
+<p>The published site, <code>www.example.test</code>, has two encrypted legs. The internet client makes TLS to the edge, which presents a certificate from the lab CA. The edge then opens a <em>new</em> TLS connection to HAProxy and verifies HAProxy's certificate (name <code>lb.internal.example.test</code>) against the same CA. HAProxy talks plain HTTP to the origins on the private network.</p>
+<p>A second published name, <code>badverify.example.test</code>, takes the same path, but the edge is configured to trust an unrelated CA for the backend leg. It exists so you can watch backend verification fail.</p>
+
+<h3>Where the configuration lives</h3>
+<table>
+  <thead><tr><th>File</th><th>What it controls</th></tr></thead>
+  <tbody>
+    <tr><td><code>compose.yaml</code></td><td>Containers, networks, images, WAF settings (environment variables on <code>edge</code>)</td></tr>
+    <tr><td><code>config/squid/squid.conf</code></td><td>Squid allow-list</td></tr>
+    <tr><td><code>config/edge/edge.conf.template</code></td><td>Edge server blocks: routing, TLS, headers, rate limit</td></tr>
+    <tr><td><code>config/modsecurity/exclusions-before-crs.conf</code></td><td>The one WAF exclusion</td></tr>
+    <tr><td><code>config/haproxy/haproxy.cfg</code></td><td>Load balancing and health checks</td></tr>
+    <tr><td><code>check.sh</code></td><td>The 14 automated checks</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- 3 -->
+<section class="chapter">
+<h2>3. Start the lab and run the checks</h2>
+<div class="step"><span class="n">1</span><span class="t">Get the lab</span></div>
+<pre><code>git clone https://github.com/kineticdevops/reverse-proxy-lab.git
+cd reverse-proxy-lab</code></pre>
+
+<div class="step"><span class="n">2</span><span class="t">Start it</span></div>
+<pre><code>docker compose up -d</code></pre>
+<p>The first start downloads the images. Then confirm what is running:</p>
+<pre><code>docker compose ps -a --format 'table {{.Service}}\t{{.Status}}'</code></pre>
+<div class="label">Expected</div>
+<pre class="out">SERVICE       STATUS
+certs         Exited (0) 27 seconds ago
+client        Up 27 seconds
+corp-client   Up 27 seconds
+edge          Up 26 seconds (health: starting)
+haproxy       Up 27 seconds
+origin1       Up 28 seconds
+origin2       Up 28 seconds
+sites         Up 27 seconds
+squid         Up 28 seconds</pre>
+<p><code>certs</code> is meant to show <strong>Exited (0)</strong>: it created the certificates and stopped. <code>edge</code> reports <code>health: starting</code> for its first few seconds.</p>
+
+<div class="step"><span class="n">3</span><span class="t">Run the checks</span></div>
+<pre><code>./check.sh</code></pre>
+<p>The script waits for the edge and both origins, then sends real traffic between the containers and compares what happens with what the articles say should happen.</p>
+<div class="label">Expected</div>
+<pre class="out">Waiting for the edge and both origins to be healthy...
+
+Part 1: forward proxy
+PASS  [P1] Approved destination is reachable through Squid
+PASS  [P1] Unapproved destination is refused at CONNECT (proxy answers 403)
+PASS  [P1] Corp client cannot bypass the proxy
+
+Part 2: publishing, TLS and origin protection
+PASS  [P2] Published name is routed through the edge and HAProxy to an origin
+PASS  [P2] Unknown hostname is refused at the TLS handshake (curl exit 35)
+PASS  [P2] Client-supplied X-Forwarded-For is overwritten at the edge
+PASS  [P2] Backend TLS signed by an untrusted CA is rejected (502)
+PASS  [P2] Origins cannot be reached from the internet side
+
+Part 3: WAF, rate limiting, health checks, observability
+PASS  [P3] SQL injection probe is blocked by ModSecurity + CRS
+PASS  [P3] Same text in the excluded search field (q on /api/search) is allowed
+PASS  [P3] ...but other parameters on that path are still inspected
+PASS  [P3] Login burst is rate-limited with 429
+PASS  [P3] Request ID returned to the client matches the one the origin received
+PASS  [P3] Origin failing its health check leaves rotation
+
+14 passed, 0 failed</pre>
+<p>A failing check prints what it expected and what it observed instead, and the script exits non-zero. If anything fails on a fresh start, see section 8.</p>
+<div class="note"><strong>Before the exercises</strong>Define the <code>corp</code> and <code>edge</code> helpers from section 1 in this terminal. The rest of the guide uses them.</div>
+</section>
+
+<!-- 4 -->
+<section class="chapter">
+<h2>4. Part 1: the forward proxy</h2>
+<p class="muted">Article: <em>Choosing the Layer: Forward Proxy, Reverse Proxy, Load Balancer, or API Gateway</em></p>
+<p>The office client sits on an internal network with no route to the internet. The only container it shares a network with is Squid. Squid's policy is three lines in <code>config/squid/squid.conf</code>:</p>
+<pre><code>acl approved_sites dstdomain allowed.example.test
+http_access deny CONNECT !SSL_ports
+http_access allow corp approved_sites
+http_access deny all</code></pre>
+
+<div class="step"><span class="n">4.1</span><span class="t">Reach an approved site through the proxy</span></div>
+<pre><code>corp -x http://squid:3128 https://allowed.example.test/</code></pre>
+<div class="label">Expected</div>
+<pre class="out">public site: allowed.example.test</pre>
+
+<div class="step"><span class="n">4.2</span><span class="t">Try a site that is not on the list</span></div>
+<pre><code>corp -x http://squid:3128 https://blocked.example.test/</code></pre>
+<div class="label">Expected</div>
+<pre class="out">curl: (7) CONNECT tunnel failed, response 403</pre>
+<p>The refusal comes from Squid, before any TLS starts. The client never reaches <code>blocked.example.test</code>.</p>
+
+<div class="step"><span class="n">4.3</span><span class="t">See what the proxy is actually told</span></div>
+<pre><code>corp -v -o /dev/null -x http://squid:3128 https://allowed.example.test/ 2>&1 | grep -E '^[<>] (CONNECT|HTTP)'</code></pre>
+<div class="label">Expected</div>
+<pre class="out">> CONNECT allowed.example.test:443 HTTP/1.1
+< HTTP/1.1 200 Connection established
+< HTTP/1.1 200 OK</pre>
+<div class="why"><strong>Why this matters</strong>For HTTPS, the proxy receives only <code>CONNECT host:443</code>. It answers <code>200 Connection established</code> and then relays encrypted bytes; the final <code>200 OK</code> comes from the site, through the tunnel. Squid can filter on the destination name but never sees the URL path or the content. That is why the allow-list filters on <code>dstdomain</code>.</div>
+
+<div class="step"><span class="n">4.4</span><span class="t">Read Squid's log</span></div>
+<pre><code>docker compose exec -T squid tail -n 4 /var/log/squid/access.log</code></pre>
+<div class="label">Expected (shape)</div>
+<pre class="out">1796762158.596  0 172.21.0.3 TCP_DENIED/403 3376 CONNECT blocked.example.test:443 - HIER_NONE/- text/html
+1796762177.706  5 172.21.0.3 TCP_TUNNEL/200 3347 CONNECT allowed.example.test:443 - HIER_DIRECT/172.22.0.4 -</pre>
+<p>Every decision is recorded with the client address, the destination, and the outcome: <code>TCP_TUNNEL/200</code> for an allowed tunnel, <code>TCP_DENIED/403</code> for a refusal.</p>
+
+<div class="step"><span class="n">4.5</span><span class="t">Try to skip the proxy</span></div>
+<pre><code>corp --max-time 5 https://allowed.example.test/</code></pre>
+<div class="label">Expected</div>
+<pre class="out">curl: (28) Resolving timed out after 5001 milliseconds</pre>
+<div class="why"><strong>Why this matters</strong>The corp network is internal. The office client cannot even resolve an internet name, let alone connect to one. Without that, a forward proxy is only a suggestion: any application that ignores its proxy setting would go straight out. The network has to make the proxy the only path.</div>
+</section>
+
+<!-- 5 -->
+<section class="chapter">
+<h2>5. Part 2: publishing an application</h2>
+<p class="muted">Article: <em>Publishing Applications Securely: Routing, TLS, and the Origin</em></p>
+
+<div class="step"><span class="n">5.1</span><span class="t">Request the published site</span></div>
+<pre><code>edge https://www.example.test/</code></pre>
+<div class="label">Expected</div>
+<pre class="out">Name: origin2
+Hostname: 947c99b59024
+IP: 127.0.0.1
+IP: ::1
+IP: 172.19.0.3
+RemoteAddr: 172.19.0.4:42744
+GET / HTTP/1.1
+Host: www.example.test
+User-Agent: curl/8.23.0
+Accept: */*
+X-Forwarded-For: 172.22.0.3
+X-Forwarded-For: 172.18.0.3
+X-Forwarded-Proto: https
+X-Request-Id: 126e899982a574d0c7c5e1d0824f58a9</pre>
+<p>This is what the origin received after two proxy hops. Read it from the bottom up:</p>
+<ul>
+  <li><code>X-Request-Id</code> was added by the edge (more on this in Part 3).</li>
+  <li>The first <code>X-Forwarded-For</code> is the internet client's address, set by the edge. The second is the edge's own address on the dmz network, added by HAProxy's <code>option forwardfor</code>. Each proxy records the hop it saw.</li>
+  <li><code>RemoteAddr</code> is HAProxy: the origin's direct peer is always the last proxy, never the user.</li>
+  <li><code>Host</code> is preserved as <code>www.example.test</code>, so the application knows which site was requested.</li>
+</ul>
+
+<div class="step"><span class="n">5.2</span><span class="t">Watch the load balancer alternate</span></div>
+<pre><code>for i in 1 2 3 4; do edge https://www.example.test/ | grep '^Name:'; done</code></pre>
+<div class="label">Expected</div>
+<pre class="out">Name: origin1
+Name: origin2
+Name: origin1
+Name: origin2</pre>
+<p>HAProxy uses <code>balance roundrobin</code>. Your sequence may start with either origin.</p>
+
+<div class="step"><span class="n">5.3</span><span class="t">Ask for a name the edge does not publish</span></div>
+<pre><code>edge https://nothing.example.test/</code></pre>
+<div class="label">Expected</div>
+<pre class="out">curl: (35) TLS connect error: error:0A000458:SSL routines::tlsv1 unrecognized name</pre>
+<div class="why"><strong>Why this matters</strong>The edge's default server uses <code>ssl_reject_handshake on</code>. Any name it does not publish is refused during the TLS handshake, before a certificate is shown and before any request reaches an application. Without it, nginx would answer unknown names with the first published site (see exercise 7.4).</div>
+
+<div class="step"><span class="n">5.4</span><span class="t">Try to spoof your address</span></div>
+<pre><code>edge -H 'X-Forwarded-For: 198.51.100.66' https://www.example.test/ | grep -i '^X-Forwarded'</code></pre>
+<div class="label">Expected</div>
+<pre class="out">X-Forwarded-For: 172.22.0.3
+X-Forwarded-For: 172.18.0.3
+X-Forwarded-Proto: https</pre>
+<p>The forged <code>198.51.100.66</code> is gone. The edge sets <code>X-Forwarded-For</code> to the address it actually saw (<code>$remote_addr</code>) instead of appending to whatever the client sent. An application that trusts this header for logging, rate limiting, or access control is now trusting the edge, not the client.</p>
+
+<div class="step"><span class="n">5.5</span><span class="t">Watch backend verification fail</span></div>
+<pre><code>edge -o /dev/null -w '%{http_code}\n' https://badverify.example.test/
+docker compose logs --no-log-prefix edge 2>&1 | grep -m1 'certificate verify'</code></pre>
+<div class="label">Expected</div>
+<pre class="out">502
+… upstream SSL certificate verify error: (21:unable to verify the first certificate) while SSL handshaking to upstream, … server: badverify.example.test …</pre>
+<div class="why"><strong>Why this matters</strong>The backend leg is encrypted either way. What <code>proxy_ssl_verify on</code> adds is <em>authentication</em>: the edge refuses to send traffic to a backend whose certificate it cannot verify. Here the edge was told to trust the wrong CA, so it returns 502 rather than talk to an impostor. nginx's default is <code>off</code>.</div>
+
+<div class="step"><span class="n">5.6</span><span class="t">Try to reach an origin directly</span></div>
+<pre><code>docker compose exec -T client curl -sS --max-time 5 http://origin1/</code></pre>
+<div class="label">Expected</div>
+<pre class="out">curl: (28) Resolving timed out after 5001 milliseconds</pre>
+<p>The origins are attached only to the private network. From the internet side they do not exist: there is no name to resolve and no route to use. Origin protection here comes from the topology, which is harder to get wrong than a firewall rule that someone has to remember.</p>
+</section>
+
+<!-- 6 -->
+<section class="chapter">
+<h2>6. Part 3: WAF, limits, and failover</h2>
+<p class="muted">Article: <em>Running the Edge in Production: WAF, High Availability, and Observability</em></p>
+<p>The edge runs ModSecurity v3 with the OWASP Core Rule Set (CRS) at paranoia level 1 and the default inbound anomaly threshold of 5. Rules add to a score; once a request reaches the threshold, rule 949110 blocks it.</p>
+
+<div class="step"><span class="n">6.1</span><span class="t">Send a SQL injection probe</span></div>
+<pre><code>edge -o /dev/null -w '%{http_code}\n' 'https://www.example.test/?id=1%27%20OR%20%271%27%3D%271'</code></pre>
+<div class="label">Expected</div>
+<pre class="out">403</pre>
+<p>The query string decodes to <code>id=1' OR '1'='1</code>. To see why it was blocked:</p>
+<pre><code>docker compose logs --no-log-prefix edge 2>&1 | grep 'Access denied' | tail -n1 | grep -oE '\[(id|msg) "[^"]+"\]'
+docker compose logs --no-log-prefix edge 2>&1 | grep -oE '"ruleId":"[0-9]+"' | sort | uniq -c</code></pre>
+<div class="label">Expected (counts depend on how many probes you have sent)</div>
+<pre class="out">[id "949110"]
+[msg "Inbound Anomaly Score Exceeded (Total Score: 5)"]
+      3 "ruleId":"942100"
+      3 "ruleId":"949110"</pre>
+<p>Rule 942100 (SQL injection detected by libinjection) added 5 to the score; rule 949110 compared the total with the threshold and blocked the request. The second command reads ModSecurity's JSON audit log, which the edge writes alongside its access log.</p>
+
+<div class="step"><span class="n">6.2</span><span class="t">Send the same text where it is allowed</span></div>
+<p>Suppose <code>/api/search</code> takes free text in a parameter <code>q</code>, and real users search for things that look like SQL. The lab has one narrow exclusion in <code>config/modsecurity/exclusions-before-crs.conf</code>:</p>
+<pre><code>SecRule REQUEST_URI "@beginsWith /api/search" \
+    "id:10001,phase:1,pass,nolog,\
+    ctl:ruleRemoveTargetByTag=attack-sqli;ARGS:q"</code></pre>
+<pre><code>edge -o /dev/null -w '%{http_code}\n' 'https://www.example.test/api/search?q=1%27%20OR%20%271%27%3D%271'
+edge -o /dev/null -w '%{http_code}\n' 'https://www.example.test/api/search?id=1%27%20OR%20%271%27%3D%271'</code></pre>
+<div class="label">Expected</div>
+<pre class="out">200
+403</pre>
+<div class="why"><strong>Why this matters</strong>The exclusion removes only SQL injection rules, only from <code>q</code>, only on <code>/api/search</code>. The same payload in any other parameter on the same path is still blocked. That is the difference between tuning and switching the WAF off. The article's advice is to write exclusions this narrowly rather than raise the anomaly threshold.</div>
+
+<div class="step"><span class="n">6.3</span><span class="t">Hammer the login page</span></div>
+<pre><code>for i in $(seq 1 12); do edge -o /dev/null -w '%{http_code} ' https://www.example.test/login; done; echo</code></pre>
+<div class="label">Expected on a fresh lab</div>
+<pre class="out">200 200 200 200 200 200 429 429 429 429 429 429</pre>
+<p><code>/login</code> allows 10 requests a minute per client address with a burst of 5 (<code>limit_req zone=login burst=5 nodelay</code>). The first request plus the burst of five succeed; the rest receive <strong>429 Too Many Requests</strong>. If you have already run <code>./check.sh</code> in the last minute, the budget is partly spent and you will see fewer 200s.</p>
+<p>The 429 matters. nginx's default rejection code is 503, which monitoring reads as the service being down (exercise 7.11 shows it).</p>
+
+<div class="step"><span class="n">6.4</span><span class="t">Follow one request through the logs</span></div>
+<pre><code>edge -D - https://www.example.test/ | grep -i 'x-request-id'</code></pre>
+<div class="label">Expected</div>
+<pre class="out">x-request-id: c19999f4636fbd7b9075b1816fb15d81
+X-Request-Id: c19999f4636fbd7b9075b1816fb15d81</pre>
+<p>The first line is the response header the client received; the second is the header the origin received and echoed back. They match. Now find the same ID in the edge's structured access log:</p>
+<pre><code>docker compose logs --no-log-prefix edge 2>&1 | grep '^{"time"' | tail -n 1</code></pre>
+<div class="label">Expected (shape)</div>
+<pre class="out">{"time":"2026-12-08T20:36:29+00:00","request_id":"c19999f4636fbd7b9075b1816fb15d81","client":"172.22.0.3","host":"www.example.test","method":"GET","uri":"/","status":200,"upstream":"172.18.0.2:8443","upstream_status":"200","request_time":0.003}</pre>
+<p>One ID ties the user's report, the edge log, and the application log together. The JSON log records which upstream answered, its status, and the time taken, without logging credentials.</p>
+
+<div class="step"><span class="n">6.5</span><span class="t">Fail an origin and watch it leave rotation</span></div>
+<p>HAProxy checks <code>GET /health</code> on each origin every 2 seconds and removes a server after 2 failures (<code>inter 2s fall 2 rise 2</code>). The echo service lets you set its health status by posting a code to <code>/health</code>. Make origin1 unhealthy:</p>
+<pre><code>docker compose exec -T haproxy wget -qO- --post-data=500 http://origin1/health
+sleep 6
+docker compose logs --no-log-prefix haproxy 2>&1 | grep -m1 'origin1 is DOWN'
+for i in 1 2 3 4; do edge https://www.example.test/ | grep '^Name:'; done</code></pre>
+<div class="label">Expected</div>
+<pre class="out">Server be_origins/origin1 is DOWN, reason: Layer7 wrong status, code: 500, info: "Internal Server Error", check duration: 0ms. 1 active and 0 backup servers left. …
+Name: origin2
+Name: origin2
+Name: origin2
+Name: origin2</pre>
+<p>Restore it and confirm it returns:</p>
+<pre><code>docker compose exec -T haproxy wget -qO- --post-data=200 http://origin1/health
+sleep 6
+docker compose logs --no-log-prefix haproxy 2>&1 | grep -m1 'origin1 is UP'</code></pre>
+<div class="label">Expected</div>
+<pre class="out">Server be_origins/origin1 is UP, reason: Layer7 check passed, code: 200, check duration: 0ms. 2 active and 0 backup servers online. …</pre>
+<div class="why"><strong>Why this matters</strong>No user request had to fail for HAProxy to notice. Active health checks find a bad instance on their own schedule; the open-source nginx in Part 1 of the series only notices after real requests fail. The <code>wget</code> runs from the HAProxy container because it is the only one that shares the private network with the origins.</div>
+</section>
+
+<!-- 7 -->
+<section class="chapter">
+<h2>7. Break it on purpose</h2>
+<p>Each exercise changes one line of configuration and makes at least one check fail. The pattern is the same every time:</p>
+<ol>
+  <li>Make the change in the file named.</li>
+  <li>Recreate the container that reads it: <code>docker compose up -d --force-recreate &lt;service&gt;</code>.</li>
+  <li>Run <code>./check.sh</code> and read the failure.</li>
+  <li>Revert the change (<code>git checkout -- &lt;file&gt;</code>), recreate the same service, and confirm 14 checks pass again.</li>
+</ol>
+<p>Try predicting the failing check before you run it. The answers below are what the lab actually produced.</p>
+
+<div class="break"><h4>7.1 Part 1 · Approve the blocked site</h4>
+<p>In <code>config/squid/squid.conf</code>, change the allow-list to <code>dstdomain allowed.example.test blocked.example.test</code>. Recreate <code>squid</code>.</p>
+<p class="result"><strong>Result:</strong> <code>FAIL [P1] Unapproved destination is refused at CONNECT</code>, expected 403, observed 200. The policy is the list; anything added to it is reachable.</p></div>
+
+<div class="break"><h4>7.2 Part 1 · Put the deny first</h4>
+<p>Swap the last two <code>http_access</code> lines so <code>http_access deny all</code> comes before <code>http_access allow corp approved_sites</code>. Recreate <code>squid</code>.</p>
+<p class="result"><strong>Result:</strong> <code>FAIL [P1] Approved destination is reachable through Squid</code>, expected 200, observed 000 (the CONNECT was refused, so no HTTP status came back). Squid stops at the first matching rule, so <code>deny all</code> at the top denies everything. Order is policy.</p></div>
+
+<div class="break"><h4>7.3 Part 2 · Append instead of overwrite</h4>
+<p>In <code>config/edge/edge.conf.template</code>, change <code>X-Forwarded-For   $remote_addr</code> to <code>X-Forwarded-For   $proxy_add_x_forwarded_for</code>. Recreate <code>edge</code>.</p>
+<p class="result"><strong>Result:</strong> <code>FAIL [P2] Client-supplied X-Forwarded-For is overwritten at the edge</code>, observed "spoofed address reached origin". <code>$proxy_add_x_forwarded_for</code> keeps whatever the client sent and appends to it, which is right for an internal proxy behind a trusted one and wrong at the internet edge.</p></div>
+
+<div class="break"><h4>7.4 Part 2 · Remove the catch-all server</h4>
+<p>Delete the server block that contains <code>ssl_reject_handshake on;</code>. Recreate <code>edge</code>.</p>
+<p class="result"><strong>Result:</strong> <code>FAIL [P2] Unknown hostname is refused at the TLS handshake</code>, expected curl exit 35, observed 60. By hand:</p>
+<pre class="out">curl: (60) SSL: no alternative certificate subject name matches target hostname 'nothing.example.test'</pre>
+<p class="result">The handshake now <em>succeeds</em>: with no default server of its own, nginx answers the unknown name with the first published site and its certificate. Only the client's certificate check stops the request here. A scanner that ignores certificate errors would reach the application.</p></div>
+
+<div class="break"><h4>7.5 Part 2 · Turn off backend verification</h4>
+<p>In the <code>badverify.example.test</code> server block, change <code>proxy_ssl_verify on;</code> to <code>off</code>. Recreate <code>edge</code>.</p>
+<p class="result"><strong>Result:</strong> <code>FAIL [P2] Backend TLS signed by an untrusted CA is rejected (502)</code>, observed 200. The leg is still encrypted, but the edge no longer knows who it is talking to.</p></div>
+
+<div class="break"><h4>7.6 Part 2 · Let the two sites share TLS sessions</h4>
+<p>Both edge server blocks contain <code>proxy_ssl_session_reuse off;</code>. Delete <strong>both</strong> lines. Recreate <code>edge</code>.</p>
+<p class="result"><strong>Result:</strong> <code>FAIL [P2] Backend TLS signed by an untrusted CA is rejected (502)</code>, observed 200, even though <code>badverify</code> still has verification on and still trusts the wrong CA.</p>
+<div class="why"><strong>What happened</strong>Both server blocks send traffic to the same upstream (<code>lb_backend</code>), and nginx caches backend TLS sessions per upstream server, not per server block. <code>www</code> makes a verified connection first; <code>badverify</code> then resumes that session. A resumed handshake does not present the certificate again, so the wrong CA is never consulted. Deleting the line from <code>badverify</code> alone is not enough to see this: with reuse still off in <code>www</code>, there is no verified session to borrow. In production, give a backend its own <code>upstream</code> when it needs its own trust policy.</div></div>
+
+<div class="break"><h4>7.7 Part 2 · Expose an origin</h4>
+<p>In <code>compose.yaml</code>, change origin1's <code>networks: [private]</code> to <code>networks: [private, internet]</code>. Recreate <code>origin1</code>.</p>
+<p class="result"><strong>Result:</strong> <code>FAIL [P2] Origins cannot be reached from the internet side</code>, observed "reachable". By hand, <code>docker compose exec -T client curl -sS http://origin1/</code> now returns <code>Name: origin1</code> directly, past the edge, the WAF, and the rate limit. One misplaced network attachment undoes every control at the edge.</p></div>
+
+<div class="break"><h4>7.8 Part 3 · Detection only</h4>
+<p>In <code>compose.yaml</code>, change <code>MODSEC_RULE_ENGINE: "On"</code> to <code>"DetectionOnly"</code>. Recreate <code>edge</code>.</p>
+<p class="result"><strong>Result:</strong> two failures, <code>SQL injection probe is blocked</code> and <code>...but other parameters on that path are still inspected</code>, each observed 200. The rules still run and still record what they would have done:</p>
+<pre><code>docker compose logs --no-log-prefix edge 2>&1 | grep -oE '"ruleId":"[0-9]+"' | sort | uniq -c
+docker compose logs --no-log-prefix edge 2>&1 | grep -oE '"is_interrupted":(true|false)' | sort | uniq -c</code></pre>
+<pre class="out">      2 "ruleId":"942100"
+      2 "ruleId":"949110"
+      9 "is_interrupted":false</pre>
+<p class="result">Rule 949110 matched, but no request was interrupted. This is how you run a new rule set safely: detect first, read the log, tune, then enforce.</p></div>
+
+<div class="break"><h4>7.9 Part 3 · Make the exclusion too broad</h4>
+<p>In <code>config/modsecurity/exclusions-before-crs.conf</code>, change <code>ARGS:q</code> to <code>ARGS</code>. Recreate <code>edge</code>.</p>
+<p class="result"><strong>Result:</strong> <code>FAIL [P3] ...but other parameters on that path are still inspected</code>, observed 200. Every parameter on <code>/api/search</code> is now exempt from SQL injection rules. The first two WAF checks still pass, which is exactly why an over-broad exclusion is easy to miss.</p></div>
+
+<div class="break"><h4>7.10 Part 3 · Mark an origin unhealthy</h4>
+<p>This is exercise 6.5. While origin1 is down, <code>./check.sh</code> still passes, because its health check fails origin1 itself and restores it at the end. Try leaving origin1 at 500 and running only the round-robin loop from 5.2.</p></div>
+
+<div class="break"><h4>7.11 Part 3 · Rate limit with the default status</h4>
+<p>In <code>config/edge/edge.conf.template</code>, delete the line <code>limit_req_status 429;</code>. Recreate <code>edge</code>.</p>
+<p class="result"><strong>Result:</strong> <code>FAIL [P3] Login burst is rate-limited with 429</code>:</p>
+<pre class="out">observed: no 429 in: 200 200 200 200 200 200 503 503 503 503 503 503</pre>
+<p class="result">The limit still works, but it now says "service unavailable". Dashboards and alerting would report an outage during every brute-force attempt.</p></div>
+</section>
+
+<!-- 8 -->
+<section class="chapter">
+<h2>8. Troubleshooting</h2>
+<table>
+  <thead><tr><th style="width:36%">Symptom</th><th>Cause and fix</th></tr></thead>
+  <tbody>
+    <tr><td><code>Cannot connect to the Docker daemon … Is the docker daemon running?</code></td><td>Docker is installed but not started. On macOS: <code>open -a Docker</code> (or <code>open -a OrbStack</code>), wait until <code>docker info</code> succeeds, then retry.</td></tr>
+    <tr><td><code>docker: 'compose' is not a docker command</code></td><td>Compose v2 is missing. Update Docker Desktop, or install the Compose plugin on Linux.</td></tr>
+    <tr><td><code>Bind for 0.0.0.0:8443 failed: port is already allocated</code></td><td>Something else on your machine uses port 8443. Stop it, or change <code>"8443:8443"</code> to <code>"9443:8443"</code> under <code>edge</code> in <code>compose.yaml</code>. The checks use the internal port and are unaffected.</td></tr>
+    <tr><td>Every Part 2 and Part 3 check fails</td><td>The edge is not running. Run <code>docker compose ps -a</code>; if <code>edge</code> shows <code>Exited</code>, read <code>docker compose logs edge</code>. An <code>[emerg]</code> line names the configuration error, usually from an unreverted exercise. <code>git status</code> shows what you changed.</td></tr>
+    <tr><td>Every check involving TLS fails, about 30 days after you first started the lab</td><td>The lab certificates have expired (they are valid for 30 days). Recreate them:<br><code>docker compose down -v && git clean -fX certs && docker compose up -d</code></td></tr>
+    <tr><td><code>corp: command not found</code> or <code>edge: command not found</code></td><td>The helper functions are defined per terminal session. Define them again (section 1).</td></tr>
+    <tr><td>The login check shows fewer 200s than the guide</td><td>The rate limit counts recent requests, including those from <code>./check.sh</code>. Wait a minute and retry.</td></tr>
+    <tr><td>A check fails after an exercise, even though you reverted the file</td><td>The container still holds the changed configuration. Recreate the service you edited, or recreate everything: <code>docker compose up -d --force-recreate</code>.</td></tr>
+    <tr><td>Image download is very slow or fails</td><td>Retry <code>docker compose up -d</code>; Compose resumes. Corporate networks that intercept TLS may need Docker configured with the company CA.</td></tr>
+  </tbody>
+</table>
+<p>If a check fails on a fresh clone with nothing changed, the lab itself may have drifted: the images are updated upstream. The repository's Actions tab shows whether the weekly CI run still passes. If it does not, open an issue on the repository.</p>
+</section>
+
+<!-- 9 -->
+<section style="break-inside: avoid">
+<h2 style="margin-top:1.2em">9. Tear down and reset</h2>
+<table class="keep">
+  <thead><tr><th style="width:36%">Goal</th><th>Command</th></tr></thead>
+  <tbody>
+    <tr><td>Stop and remove the lab</td><td><code>docker compose down -v</code></td></tr>
+    <tr><td>Undo every configuration change</td><td><code>git checkout -- .</code></td></tr>
+    <tr><td>Regenerate certificates</td><td><code>git clean -fX certs</code> (then start the lab again)</td></tr>
+    <tr><td>Free the disk space used by the images</td><td><code>docker compose down -v --rmi all</code></td></tr>
+  </tbody>
+</table>
+<p>Nothing is installed outside the lab folder and Docker's own storage.</p>
+</section>
+
+<!-- A -->
+<section class="chapter">
+<h2>Appendix A. Reference</h2>
+<h3>Tested versions</h3>
+<p>All 14 checks, every walkthrough command, and every break-it result in this guide were captured on December 8, 2026 in GitHub Actions (Ubuntu, x86-64).</p>
+<table>
+  <thead><tr><th>Component</th><th>Version</th><th>Image</th></tr></thead>
+  <tbody>
+    <tr><td>Squid</td><td>6.13</td><td><code>ubuntu/squid:latest</code></td></tr>
+    <tr><td>nginx (edge)</td><td>1.30.8</td><td rowspan="3"><code>owasp/modsecurity-crs:nginx-alpine</code></td></tr>
+    <tr><td>ModSecurity / connector</td><td>3.0.17 / 1.0.4</td></tr>
+    <tr><td>OWASP Core Rule Set</td><td>4.31.0</td></tr>
+    <tr><td>HAProxy</td><td>3.2 branch</td><td><code>haproxy:3.2-alpine</code></td></tr>
+    <tr><td>Simulated sites</td><td>nginx 1.29.8</td><td><code>nginx:1.29-alpine</code></td></tr>
+    <tr><td>Origins</td><td>whoami</td><td><code>traefik/whoami:latest</code></td></tr>
+    <tr><td>Test clients</td><td>curl 8.23.0</td><td><code>curlimages/curl:latest</code></td></tr>
+  </tbody>
+</table>
+<p class="small muted">Several images use moving tags, so a later download may bring newer versions. The CI run reruns every week and lists the exact images under "Image versions under test".</p>
+
+<h3>Lab names and ports</h3>
+<div class="kv">
+  <div>www.example.test</div><div>Published site, via the edge on 8443</div>
+  <div>badverify.example.test</div><div>Same path; edge trusts the wrong CA for the backend leg</div>
+  <div>allowed.example.test</div><div>Public site on the Squid allow-list</div>
+  <div>blocked.example.test</div><div>Public site not on the allow-list</div>
+  <div>squid:3128</div><div>Forward proxy, from the corp network</div>
+  <div>lb.internal.example.test</div><div>Name on HAProxy's certificate, checked by the edge</div>
+</div>
+
+<h3>Browsing the lab from your machine (optional)</h3>
+<p>The edge is also published on port 8443 of your machine. To open the site in a browser, add <code>127.0.0.1 www.example.test</code> to <code>/etc/hosts</code>, trust <code>certs/lab-ca.crt</code> in your system keychain, and visit <code>https://www.example.test:8443/</code>. Remove both when you finish. The lab CA's private key sits in the <code>certs</code> folder, so do not leave it trusted.</p>
+
+<h3>Read next</h3>
+<p>The three articles, <em>Choosing the Layer</em>, <em>Publishing Applications Securely</em>, and <em>Running the Edge in Production</em>, are linked from <a href="https://kineticdevops.com/projects/reverse-proxy-lab/">kineticdevops.com/projects/reverse-proxy-lab/</a>. Source and current instructions: <a href="https://github.com/kineticdevops/reverse-proxy-lab">github.com/kineticdevops/reverse-proxy-lab</a>.</p>
+</section>
+</body>
+</html>

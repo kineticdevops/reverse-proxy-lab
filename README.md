@@ -26,6 +26,10 @@ Networks marked internal have no route out. The origins are attached only to `pr
 | `client`, `corp-client` | `curlimages/curl` | Test clients on the internet and corp networks |
 | `certs` | `alpine` | Creates a throwaway lab CA and certificates on first run |
 
+## Lab guide
+
+[`docs/lab-guide.pdf`](docs/lab-guide.pdf) walks through every check by hand, with the exact commands and the output to expect, then answers each break-it exercise. Every command and output in it was captured from this lab. The source is `docs/lab-guide.html`; regenerate the PDF with `python3 docs/render-guide.py "$PWD/docs/lab-guide.html" docs/lab-guide.pdf` (needs Playwright and Chrome).
+
 ## Run it
 
 Requirements: Docker with Compose v2 (Docker Desktop or OrbStack on macOS, including Apple silicon). Nothing else; no account or cloud access.
@@ -68,11 +72,11 @@ Each change below makes at least one check fail. Make it, `docker compose up -d 
 - In `config/edge/edge.conf.template`, change `X-Forwarded-For $remote_addr` to `$proxy_add_x_forwarded_for`. The spoofed address now reaches the origin.
 - Remove the `ssl_reject_handshake` server block. Unknown names now land on the first published site.
 - Set `proxy_ssl_verify off` in the `badverify` server. The 502 disappears: the leg is still encrypted, but the proxy no longer knows who it is talking to.
-- Remove `proxy_ssl_session_reuse off` from the `badverify` server and rerun. The check usually passes the bad host with a 200: nginx caches TLS sessions per upstream peer, so a session the `www` server already verified gets resumed and the wrong CA is never consulted. Server blocks that share an upstream share its session cache, so give a backend its own upstream when it needs its own trust policy.
+- Remove `proxy_ssl_session_reuse off` from **both** edge server blocks and rerun. The bad host now returns 200: nginx caches TLS sessions per upstream server, so `badverify` resumes a session the `www` server already verified, and the wrong CA is never consulted. Removing it from `badverify` alone is not enough, because `www` then saves no session to borrow. Server blocks that share an upstream share its session cache, so give a backend its own upstream when it needs its own trust policy.
 - Attach `origin1` to the `internet` network in `compose.yaml`. The origin is now reachable around the proxy.
 
 **Part 3**
-- Set `MODSEC_RULE_ENGINE: "DetectionOnly"` on `edge`. Probes pass, but the log still records what would have been blocked: `docker compose logs edge | grep -i modsecurity`.
+- Set `MODSEC_RULE_ENGINE: "DetectionOnly"` on `edge`. Probes pass, but the audit log still records the rules that matched, with `"is_interrupted":false`: `docker compose logs --no-log-prefix edge | grep -oE '"ruleId":"[0-9]+"' | sort | uniq -c`.
 - Change the exclusion in `config/modsecurity/exclusions-before-crs.conf` to cover all `ARGS`. The third WAF check now fails: the exclusion is too broad.
 - Remove `limit_req_status 429;`. The burst is still limited, but with 503, which monitoring reads as an outage.
 - Mark an origin unhealthy by hand and watch HAProxy remove it:
